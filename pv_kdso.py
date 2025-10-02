@@ -7,8 +7,8 @@ import paramiko
 from datetime import datetime,timedelta
 import pandas as pd
 import numpy as np
-from Database import Database
-import LOG
+from database import Database
+import log
 # %%
 #############################
 #### Step 0 : 讀取環境變數 ####
@@ -34,7 +34,7 @@ try:
     t.connect(username=user,password=password)
     sftp=paramiko.SFTPClient.from_transport(t)
 except:
-    LOG.Insert_Log(TimeStamp = str(now_TS)[:19],
+    log.Insert_Log(TimeStamp = str(now_TS)[:19],
                    Type_ID = 1, 
                    Forecast_Real = "F",
                    Source_Adj = "S", 
@@ -50,9 +50,9 @@ try:
     ftp_path="/III_Repository/ensembleForecast/Solar/"
     file_name=file_TS.strftime('%Y%m%dT%H%M.csv')
     # 下載檔案
-    sftp.get(ftp_path+"/"+file_name,local_path+"/KDSO/"+file_name)
+    sftp.get(ftp_path+"/"+file_name,local_path+'/'+file_name)
 except:
-    LOG.Insert_Log(TimeStamp = str(now_TS)[:19],
+    log.Insert_Log(TimeStamp = str(now_TS)[:19],
                    Type_ID = 1, 
                    Forecast_Real = "F",
                    Source_Adj = "S", 
@@ -66,7 +66,7 @@ except:
 try:
     KDSO = pd.read_csv(local_path+"/KDSO/"+file_name)
 except:
-    LOG.Insert_Log(TimeStamp = str(now_TS)[:19],
+    log.Insert_Log(TimeStamp = str(now_TS)[:19],
                    Type_ID = 1, 
                    Forecast_Real = "F",
                    Source_Adj = "S", 
@@ -80,7 +80,7 @@ try:
                               "TimeStamp" : TimeStamp,
                               "estimate" : estimate})
 except:
-    LOG.Insert_Log(TimeStamp = str(now_TS)[:19],
+    log.Insert_Log(TimeStamp = str(now_TS)[:19],
                    Type_ID = 1, 
                    Forecast_Real = "F",
                    Source_Adj = "S", 
@@ -97,11 +97,11 @@ try:
     db=Database()
     db.Insert_Forecasting(data, 1, 1, 6)
 except Exception as error:
-    LOG.Insert_Log(TimeStamp = str(now_TS)[:19],
+    log.Insert_Log(TimeStamp = str(now_TS)[:19],
                    Type_ID = 2, 
                    Forecast_Real = "F",
                    Source_Adj = "S", 
                    Source_ID = 4,
                    error_type = 4, 
                    bonus = 'include NA')
-print("執行完畢!")
+print("success!")

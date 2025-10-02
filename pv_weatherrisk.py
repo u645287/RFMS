@@ -5,78 +5,72 @@ import pandas as pd
 from dotenv import load_dotenv
 import os
 from datetime import datetime,timedelta
-from Database import Database
-import LOG
+from database import Database
+import log
 
 # %%
 #############################
 #### Step 0 : 讀取環境變數 ####
 #############################
 load_dotenv()
-url0 = os.getenv("WRisk_wind_api_url")
+url = os.getenv("WRisk_api_url")
 OutputPath = os.getenv('OutputPath')
+# 取得系統時間
+now_TS=datetime.strptime(str(datetime.now().replace(second=0))[:15]+"0:00", '%Y-%m-%d %H:%M:%S')
 
 # %%
 #########################
 #### Step 1 : 呼叫API ####
 #########################
 try:
-    file_TS=str((datetime.now()-timedelta(minutes=10)))[:15]+"0:00"
-    TS=file_TS[:4]+file_TS[5:7]+file_TS[8:10]+file_TS[11:13]+file_TS[14:16]
-    url = url0 + TS + ".csv"
-    Response=pd.read_csv(url)
+    Response=pd.read_csv(url+ (now_TS - timedelta(hours=0)).strftime('%Y%m%d%H%M.csv'))
 except Exception as error:
-    LOG.Insert_Log(TimeStamp = str(file_TS)[:19],
-                   Type_ID = 2, 
+    log.Insert_Log(TimeStamp = str(now_TS)[:19],
+                   Type_ID = 1, 
                    Forecast_Real = "F",
                    Source_Adj = "S", 
                    Source_ID = 3,
                    error_type = 1, 
                    bonus = error)
-    
+
 # %%
 ##########################
 #### Step 2 : 整理資料 ####
 ##########################
+# 組裝為正確格式
 try:
-    # 整理為所需格式
-    WRisk_wind=pd.DataFrame(np.ones((Response.shape[0],3)),
+    WRisk=pd.DataFrame(np.ones((Response.shape[0],3)),
                        columns=["Forecast_TimeStamp","TimeStamp","estimate"])
-    WRisk_wind["Forecast_TimeStamp"]=file_TS
+    WRisk["Forecast_TimeStamp"]=str(now_TS)
     
     for i in range(Response.shape[0]):
-        WRisk_wind.loc[i,"TimeStamp"]=Response.loc[i,"time"]
-        WRisk_wind.loc[i,"estimate"]=Response.loc[i,"output"]
-        WRisk_wind.loc[i,"estimate5"]=Response.loc[i,"5%"]
-        WRisk_wind.loc[i,"estimate95"]=Response.loc[i,"95%"]
+        WRisk.loc[i,"TimeStamp"]=str(datetime.strptime(Response.loc[i,"PeriodEnd"], "%Y-%m-%d %H:%M:%S")+timedelta(hours=0))[:19]
+        WRisk.loc[i,"estimate"]=Response.loc[i,"PvEstimate"]
+        WRisk.loc[i,"estimate10"]=Response.loc[i,'PvEstimate10']
+        WRisk.loc[i,"estimate90"]=Response.loc[i,'PvEstimate90']
 except Exception as error:
-    LOG.Insert_Log(TimeStamp = str(file_TS)[:19],
-                   Type_ID = 2, 
+    log.Insert_Log(TimeStamp = str(now_TS)[:19],
+                   Type_ID = 1, 
                    Forecast_Real = "F",
                    Source_Adj = "S", 
                    Source_ID = 3,
                    error_type = 3, 
                    bonus = error)
-
+    
 # %%
 ##############################
 #### Step 3 : 存到本地端csv並上傳 ####
 ##############################
 try:
-    # 匯出為csv檔
-    #filePath=OutputPath+"/WRisk_wind_"+file_TS[:4]+file_TS[5:7]+file_TS[8:10]+"_"+file_TS[11:13]+file_TS[14:16]+".csv"
-    #WRisk_wind.to_csv(filePath,index=False)
-    
     # 上傳資料庫
     db=Database()
-    db.Insert_Forecasting(WRisk_wind, 1, 2, 3)
+    db.Insert_Forecasting(Data = WRisk,Is_Org = 1,Type_ID = 1,Source_ID = 3)
 except Exception as error:
-    LOG.Insert_Log(TimeStamp = str(file_TS)[:19],
-                   Type_ID = 2, 
+    log.Insert_Log(TimeStamp = str(now_TS)[:19],
+                   Type_ID = 1, 
                    Forecast_Real = "F",
                    Source_Adj = "S", 
                    Source_ID = 3,
                    error_type = 4, 
                    bonus = error)
-print("執行完畢!")
-# %%
+print("success!")

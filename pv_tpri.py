@@ -1,13 +1,13 @@
 #!/usr/bin/python3
 # -*- coding: utf-8 -*-
 # %%
-from Database import Database
+from database import Database
 from dotenv import load_dotenv
 from ftplib import FTP
 from datetime import datetime,timedelta
 import os
 import pandas as pd
-import LOG
+import log
 # %%
 #############################
 #### Step 0 : 讀取環境變數 ###
@@ -29,14 +29,14 @@ now_TS=datetime.now().replace(minute=0,second=0) - timedelta(hours = 1)
 try:
     ftp = FTP(host,username,password)
 except Exception as error:
-    LOG.Insert_Log(TimeStamp = str(now_TS)[:19],
+    log.Insert_Log(TimeStamp = str(now_TS)[:19],
                    Type_ID = 1, 
                    Forecast_Real = "F",
                    Source_Adj = "S", 
                    Source_ID = 1,
                    error_type = 1, 
                    bonus = error)
-    LOG.Insert_Log(TimeStamp = str(now_TS)[:19],
+    log.Insert_Log(TimeStamp = str(now_TS)[:19],
                    Type_ID = 2, 
                    Forecast_Real = "F",
                    Source_Adj = "S", 
@@ -53,7 +53,7 @@ try:
     ftp.cwd("/es")
     filename_pv = now_TS.strftime('%Y_%m_%dT%H%M_CapES.xlsx')
 except:
-    LOG.Insert_Log(TimeStamp = str(now_TS)[:19],
+    log.Insert_Log(TimeStamp = str(now_TS)[:19],
                    Type_ID = 1, 
                    Forecast_Real = "F",
                    Source_Adj = "S", 
@@ -67,7 +67,7 @@ try:
     ftp.retrbinary('RETR '+ filename_pv, file.write)
     file.close()
 except:
-    LOG.Insert_Log(TimeStamp = str(now_TS)[:19],
+    log.Insert_Log(TimeStamp = str(now_TS)[:19],
                    Type_ID = 1, 
                    Forecast_Real = "F",
                    Source_Adj = "S", 
@@ -88,7 +88,7 @@ try:
     TPRI_pv["Forecast_TimeStamp"] = str(now_TS)[:19]
     TPRI_pv = TPRI_pv[["Forecast_TimeStamp","TimeStamp","estimate"]]
 except:
-    LOG.Insert_Log(TimeStamp = str(now_TS)[:19],
+    log.Insert_Log(TimeStamp = str(now_TS)[:19],
                    Type_ID = 1, 
                    Forecast_Real = "F",
                    Source_Adj = "S", 
@@ -104,7 +104,7 @@ except:
 try:
     db = Database()
 except Exception as error:
-    LOG.Insert_Log(TimeStamp = str(now_TS)[:19],
+    log.Insert_Log(TimeStamp = str(now_TS)[:19],
                    Type_ID = 1, 
                    Forecast_Real = "F",
                    Source_Adj = "S", 
@@ -118,12 +118,12 @@ try:
                           Type_ID = 1,
                           Source_ID = 1)
 except Exception as error:
-    LOG.Insert_Log(TimeStamp = str(now_TS)[:19],
+    log.Insert_Log(TimeStamp = str(now_TS)[:19],
                    Type_ID = 1, 
                    Forecast_Real = "F",
                    Source_Adj = "S", 
                    Source_ID = 1,
                    error_type = 4, 
-                   bonus = 'include NA')
+                   bonus = f'include NA:{error}')
 # %%
-print("執行完成!")
+print("success!")

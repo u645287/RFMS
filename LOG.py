@@ -4,7 +4,7 @@ Created on Tue Jun 21 09:27:53 2022
 
 @author: u645287
 """
-from Database import Database
+from database import Database
 import re
 import os
 
@@ -39,4 +39,4 @@ def Insert_Log(TimeStamp,Type_ID,Forecast_Real,Source_Adj,Source_ID,error_type,b
     bonus = re.sub("\"|\'|\(|\)","",bonus)
     Content=Content1+'\n'+Content2+'\n'+Content3+'\n'+Content4+'\n'+Content5+'\n'+bonus
     db.Insert_Log(TimeStamp, Status, Content)
-    os._exit()
+    os._exit(1)
